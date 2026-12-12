@@ -5,7 +5,6 @@
 
 ChromeUtils.defineESModuleGetters(this, {
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
-  zenUrlbarResultsLearner: "resource:///modules/ZenUBResultsLearner.sys.mjs",
 });
 const { PromiseTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromiseTestUtils.sys.mjs"
@@ -106,7 +105,8 @@ add_task(async function test_Pin_To_Folder_Entry_Matches() {
     const rows = folderRows(await search(query));
     Assert.equal(rows.length, 1, `"${query}" finds the folder entry`);
     const { result } = rows[0];
-    Assert.equal(result.providerName, "ZenUrlbarProviderGlobalActions");
+    Assert.equal(result.providerName, "ZenUrlbarProviderSpaces");
+    ok(!result.heuristic, "A folder entry is never the default result");
     Assert.equal(result.payload.title, "Pin to Folder");
     Assert.equal(result.payload.prettyName, expectedName);
     Assert.equal(result.payload.folderId, research.id);
@@ -180,25 +180,6 @@ add_task(async function test_Pin_To_Folder_Engagement() {
   ok(tab.pinned, "The tab is pinned");
   Assert.equal(tab.group, research, "The tab is in the folder");
   Assert.equal(gBrowser.selectedTab, tab, "The tab stays selected");
-
-  await cleanUp([research], [tab]);
-});
-
-add_task(async function test_Used_Folder_Is_Default_Only_After_Pin() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["zen.urlbar.suggestions-learner", "{}"]],
-  });
-  const research = await createFolderIn(gHome, "Research");
-  const tab = openSelectedTab();
-  zenUrlbarResultsLearner.recordExecution(`zen:folder-${research.id}`);
-
-  for (const query of ["research", gHome.name]) {
-    const [row] = folderRows(await search(query));
-    ok(row, `"${query}" lists the used folder`);
-    ok(!row.result.heuristic, `"${query}" doesn't make the folder the default`);
-  }
-  const [row] = folderRows(await search("pin research"));
-  ok(row.result.heuristic, `"pin research" makes the used folder the default`);
 
   await cleanUp([research], [tab]);
 });
